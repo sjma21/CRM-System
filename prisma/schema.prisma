@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  SALES_MANAGER
+  SALES_REP
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  LOST
+  WON
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  WHATSAPP
+  NOTE
+}
+
+enum ReminderStatus {
+  PENDING
+  COMPLETED
+  OVERDUE
+}
+
+model User {
+  id               Int        @id @default(autoincrement())
+  name             String
+  email            String     @unique
+  password         String
+  role             UserRole
+  team             String?
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  leads            Lead[]     @relation("LeadOwner")
+  deals            Deal[]     @relation("DealOwner")
+  activities       Activity[]
+  reminders        Reminder[]
+  assignedLeadLogs AuditLog[] @relation("AssignedTo")
+  actorLogs        AuditLog[] @relation("Actor")
+
+  @@index([role])
+  @@index([team])
+}
+
+model Lead {
+  id          Int        @id @default(autoincrement())
+  firstName   String
+  lastName    String
+  email       String?    @unique
+  phone       String?
+  source      String
+  company     String?
+  status      LeadStatus @default(NEW)
+  ownerId     Int
+  owner       User       @relation("LeadOwner", fields: [ownerId], references: [id])
+  score       Int        @default(0)
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  contacts    Contact[]
+  deals       Deal[]
+  activities  Activity[]
+  reminders   Reminder[]
+
+  @@index([ownerId, status])
+  @@index([source])
+  @@index([createdAt])
+}
+
+model Contact {
+  id        Int      @id @default(autoincrement())
+  leadId    Int
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  name      String
+  email     String?
+  phone     String?
+  title     String?
+  createdAt DateTime @default(now())
+
+  @@index([leadId])
+}
+
+model Company {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  website   String?
+  industry  String?
+  size      Int?
+  address   String?
+  createdAt DateTime @default(now())
+}
+
+model PipelineStage {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  order       Int      @unique
+  probability Int      @default(10)
+  isClosed    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deals       Deal[]
+}
+
+model Deal {
+  id                Int           @id @default(autoincrement())
+  leadId            Int
+  lead              Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  title             String
+  value             Decimal       @db.Decimal(12, 2)
+  currency          String        @default("USD")
+  stageId           Int
+  stage             PipelineStage @relation(fields: [stageId], references: [id])
+  probability       Int           @default(10)
+  expectedCloseDate DateTime?
+  ownerId           Int
+  owner             User          @relation("DealOwner", fields: [ownerId], references: [id])
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([ownerId, stageId])
+  @@index([value])
+}
+
+model Activity {
+  id         Int          @id @default(autoincrement())
+  leadId     Int
+  lead       Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId     Int
+  user       User         @relation(fields: [userId], references: [id])
+  type       ActivityType
+  summary    String
+  nextAction String?
+  createdAt  DateTime     @default(now())
+
+  @@index([leadId, createdAt])
+}
+
+model Reminder {
+  id        Int            @id @default(autoincrement())
+  userId    Int
+  user      User           @relation(fields: [userId], references: [id])
+  leadId    Int
+  lead      Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  dueAt     DateTime
+  status    ReminderStatus @default(PENDING)
+  createdAt DateTime       @default(now())
+
+  @@index([userId, status, dueAt])
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    Int
+  actor      User     @relation("Actor", fields: [actorId], references: [id])
+  entity     String
+  entityId   String
+  action     String
+  oldValue   Json?
+  newValue   Json?
+  assignedTo Int?
+  assigned   User?    @relation("AssignedTo", fields: [assignedTo], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@index([entity, action, createdAt])
+  @@index([actorId])
+}
