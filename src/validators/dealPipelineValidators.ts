@@ -13,6 +13,17 @@ export const createDealSchema = z.object({
   })
 });
 
+export const listDealsSchema = z.object({
+  query: z.object({
+    stageId: z.coerce.number().int().positive().optional(),
+    ownerId: z.coerce.number().int().positive().optional(),
+    highValue: z.enum(["true", "false"]).optional(),
+    search: z.string().optional(),
+    from: z.string().datetime().optional(),
+    to: z.string().datetime().optional()
+  })
+});
+
 export const updateDealSchema = z.object({
   params: z.object({ id: z.coerce.number().int().positive() }),
   body: createDealSchema.shape.body.partial()

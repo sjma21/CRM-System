@@ -28,6 +28,12 @@ export const listDeals = async (actor: Actor, query: any) => {
   if (query.ownerId) where.ownerId = Number(query.ownerId);
   if (query.highValue === "true") where.value = { gte: 10000 };
   if (query.search) where.title = { contains: query.search, mode: "insensitive" };
+  if (query.from || query.to) {
+    where.createdAt = {
+      gte: query.from ? new Date(query.from) : undefined,
+      lte: query.to ? new Date(query.to) : undefined
+    };
+  }
 
   return prisma.deal.findMany({ where, include: { lead: true, stage: true, owner: true } });
 };

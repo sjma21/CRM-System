@@ -4,7 +4,7 @@ import { roleMiddleware } from "../middleware/roleMiddleware";
 import { UserRole } from "@prisma/client";
 import { validate } from "../middleware/validate";
 import { idParamSchema } from "../validators/common";
-import { createDealSchema, createStageSchema, updateDealSchema, updateDealStageSchema, updateStageSchema } from "../validators/dealPipelineValidators";
+import { createDealSchema, createStageSchema, listDealsSchema, updateDealSchema, updateDealStageSchema, updateStageSchema } from "../validators/dealPipelineValidators";
 import {
   createDealController,
   createStageController,
@@ -23,7 +23,7 @@ export const dealPipelineRouter = Router();
 dealPipelineRouter.use(authMiddleware);
 
 dealPipelineRouter.post("/deals", validate(createDealSchema), createDealController);
-dealPipelineRouter.get("/deals", listDealsController);
+dealPipelineRouter.get("/deals", validate(listDealsSchema), listDealsController);
 dealPipelineRouter.get("/deals/:id", validate(idParamSchema), getDealController);
 dealPipelineRouter.put("/deals/:id", validate(updateDealSchema), updateDealController);
 dealPipelineRouter.patch("/deals/:id/stage", validate(updateDealStageSchema), updateDealStageController);
